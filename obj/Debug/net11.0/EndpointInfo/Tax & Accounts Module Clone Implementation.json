@@ -605,17 +605,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SA102Form"
+                "$ref": "#/components/schemas/AddSA102Request"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/SA102Form"
+                "$ref": "#/components/schemas/AddSA102Request"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/SA102Form"
+                "$ref": "#/components/schemas/AddSA102Request"
               }
             }
           }
@@ -627,8 +627,144 @@
         }
       }
     },
-    "/api/{clientId}/UpdateSA102Form/{returnId}": {
+    "/api/{clientId}/GetSA102Form/{returnId}/{formId}": {
+      "get": {
+        "tags": [
+          "SA100ReturnControllers"
+        ],
+        "parameters": [
+          {
+            "name": "clientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "returnId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "formId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/{clientId}/UpdateSA102Form/{returnId}/{formId}": {
       "post": {
+        "tags": [
+          "SA100ReturnControllers"
+        ],
+        "parameters": [
+          {
+            "name": "clientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "returnId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "formId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SA102FormDTO"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SA102FormDTO"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SA102FormDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/{clientId}/DeleteSA102Form/{returnId}/{formId}": {
+      "post": {
+        "tags": [
+          "SA100ReturnControllers"
+        ],
+        "parameters": [
+          {
+            "name": "clientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "returnId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "formId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/{clientId}/GetSA102Forms/{returnId}": {
+      "get": {
         "tags": [
           "SA100ReturnControllers"
         ],
@@ -650,123 +786,6 @@
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SA102Form"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SA102Form"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/SA102Form"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
-    "/api/{clientId}/AddSA103SForm/{returnId}": {
-      "post": {
-        "tags": [
-          "SA100ReturnControllers"
-        ],
-        "parameters": [
-          {
-            "name": "clientId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "returnId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SA103SForm"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SA103SForm"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/SA103SForm"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
-    "/api/{clientId}/UpdateSA103SForm/{returnId}": {
-      "post": {
-        "tags": [
-          "SA100ReturnControllers"
-        ],
-        "parameters": [
-          {
-            "name": "returnId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "clientId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SA103SForm"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SA103SForm"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/SA103SForm"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "OK"
@@ -777,6 +796,20 @@
   },
   "components": {
     "schemas": {
+      "AddSA102Request": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "BusinessClientDto": {
         "type": "object",
         "properties": {
@@ -833,12 +866,10 @@
             "nullable": true
           },
           "phoneType": {
-            "type": "string",
-            "nullable": true
+            "$ref": "#/components/schemas/PhoneType"
           },
           "emailType": {
-            "type": "string",
-            "nullable": true
+            "$ref": "#/components/schemas/EmailType"
           },
           "contactMode": {
             "type": "string",
@@ -879,6 +910,14 @@
         },
         "additionalProperties": false
       },
+      "EmailType": {
+        "enum": [
+          0,
+          1
+        ],
+        "type": "integer",
+        "format": "int32"
+      },
       "LoginDto": {
         "type": "object",
         "properties": {
@@ -892,6 +931,16 @@
           }
         },
         "additionalProperties": false
+      },
+      "PhoneType": {
+        "enum": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "type": "integer",
+        "format": "int32"
       },
       "RegisterDto": {
         "type": "object",
@@ -1132,37 +1181,27 @@
         },
         "additionalProperties": false
       },
-      "SA102Form": {
+      "SA102FormDTO": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "integer",
-            "format": "int32"
+          "empCeased": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           },
-          "name": {
+          "box4": {
             "type": "string",
             "nullable": true
           },
-          "utr": {
+          "box5": {
             "type": "string",
             "nullable": true
-          },
-          "isDeleted": {
-            "type": "boolean"
-          },
-          "docId": {
-            "type": "string",
-            "nullable": true
-          },
-          "dR_Id": {
-            "type": "string",
-            "nullable": true
-          },
-          "payEref": {
-            "type": "integer",
-            "format": "int32"
           },
           "box1": {
+            "type": "number",
+            "format": "double"
+          },
+          "box1_1": {
             "type": "number",
             "format": "double"
           },
@@ -1173,28 +1212,95 @@
           "box3": {
             "type": "number",
             "format": "double"
-          }
-        },
-        "additionalProperties": false
-      },
-      "SA103SForm": {
-        "type": "object",
-        "properties": {
-          "businessName": {
+          },
+          "box3_1": {
+            "type": "number",
+            "format": "double"
+          },
+          "cL1": {
+            "type": "number",
+            "format": "double"
+          },
+          "box6": {
+            "type": "boolean"
+          },
+          "box6_1": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "box7": {
+            "type": "boolean"
+          },
+          "box7_1": {
             "type": "string",
             "nullable": true
           },
-          "description": {
+          "box7_2": {
             "type": "string",
             "nullable": true
           },
-          "postcode": {
+          "box7_3": {
+            "type": "number",
+            "format": "double"
+          },
+          "box7_4": {
             "type": "integer",
             "format": "int32"
           },
-          "address": {
-            "type": "string",
-            "nullable": true
+          "box8": {
+            "type": "boolean"
+          },
+          "box8_1": {
+            "type": "boolean"
+          },
+          "box9": {
+            "type": "number",
+            "format": "double"
+          },
+          "box10": {
+            "type": "number",
+            "format": "double"
+          },
+          "box11": {
+            "type": "number",
+            "format": "double"
+          },
+          "box12": {
+            "type": "number",
+            "format": "double"
+          },
+          "box13": {
+            "type": "number",
+            "format": "double"
+          },
+          "box14": {
+            "type": "number",
+            "format": "double"
+          },
+          "box15": {
+            "type": "number",
+            "format": "double"
+          },
+          "box16": {
+            "type": "number",
+            "format": "double"
+          },
+          "box17": {
+            "type": "number",
+            "format": "double"
+          },
+          "box18": {
+            "type": "number",
+            "format": "double"
+          },
+          "box19": {
+            "type": "number",
+            "format": "double"
+          },
+          "box20": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false

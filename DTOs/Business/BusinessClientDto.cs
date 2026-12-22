@@ -1,4 +1,7 @@
-﻿namespace Tax___Accounts_Module_Clone_Implementation.DTOs.Business
+﻿using System.Text.Json.Serialization;
+using Tax___Accounts_Module_Clone_Implementation.Models.Clients;
+
+namespace Tax___Accounts_Module_Clone_Implementation.DTOs.Business
 {
     public class BusinessClientDto
     {
@@ -32,9 +35,13 @@
 
         public string Mode { get; set; } = string.Empty;
 
-        public string PhoneType { get; set; } = "Work";
+        // Phone Type Enum
+        [JsonConverter(typeof(JsonStringEnumConverter))]
+        public PhoneType PhoneType { get; set; } = PhoneType.Work;
 
-        public string EmailType { get; set; } = "Work";
+        // Email Type Enum
+        [JsonConverter(typeof(JsonStringEnumConverter))]
+        public EmailType EmailType { get; set; } = EmailType.Work;
 
         public string ContactMode { get; set; } = "New";
 

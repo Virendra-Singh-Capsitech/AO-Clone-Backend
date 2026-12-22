@@ -1,5 +1,4 @@
-﻿
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using MongoDB.Bson;
 using MongoDB.Driver;
 
@@ -22,16 +21,20 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.BusinessClient
         {
             _clients = context.Clients;
 
-            _counters = database.GetCollection<BsonDocument>("ClientCounters");
+            _counters = database.GetCollection<BsonDocument>(
+                "ClientCounters"
+            );
         }
 
         // ================= ADD CLIENT =================
+
         [HttpPost("add")]
         public async Task<IActionResult> AddClient(
             [FromBody] BusinessClientDto dto)
         {
             try
             {
+                // Validate request
                 if (dto == null)
                 {
                     return BadRequest(new
@@ -40,7 +43,8 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.BusinessClient
                     });
                 }
 
-                // Required business fields
+                // ================= BUSINESS VALIDATION =================
+
                 if (string.IsNullOrWhiteSpace(dto.BusinessName))
                 {
                     return BadRequest(new
@@ -57,9 +61,12 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.BusinessClient
                     });
                 }
 
-                // Validate contact details when provided
+                // ================= EMAIL VALIDATION =================
+
                 if (!string.IsNullOrWhiteSpace(dto.Email) &&
-                    !System.Net.Mail.MailAddress.TryCreate(dto.Email.Trim(), out _))
+                    !System.Net.Mail.MailAddress.TryCreate(
+                        dto.Email.Trim(),
+                        out _))
                 {
                     return BadRequest(new
                     {
@@ -67,42 +74,40 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.BusinessClient
                     });
                 }
 
-                string email = dto.Email?.Trim().ToLowerInvariant() ?? "";
+                string email =
+                    dto.Email?.Trim().ToLowerInvariant() ?? "";
 
-                string phoneType = string.IsNullOrWhiteSpace(dto.PhoneType)
-                    ? "Work"
-                    : dto.PhoneType.Trim();
+                // ================= ENUM VALIDATION =================
 
-                string emailType = string.IsNullOrWhiteSpace(dto.EmailType)
-                    ? "Work"
-                    : dto.EmailType.Trim();
-
-                string contactMode = string.IsNullOrWhiteSpace(dto.ContactMode)
-                    ? "New"
-                    : dto.ContactMode.Trim();
-
-                // Validate phone type
-                if (!new[] { "Home", "Work", "Mobile" }
-                    .Contains(phoneType, StringComparer.OrdinalIgnoreCase))
+                if (!Enum.IsDefined(typeof(PhoneType), dto.PhoneType))
                 {
                     return BadRequest(new
                     {
-                        message = "Phone type must be Home, Work or Mobile."
+                        message =
+                            "Invalid phone type. Allowed values: Work, Home, Mobile, Direct."
                     });
                 }
 
-                // Validate email type
-                if (!new[] { "Home", "Work" }
-                    .Contains(emailType, StringComparer.OrdinalIgnoreCase))
+                if (!Enum.IsDefined(typeof(EmailType), dto.EmailType))
                 {
                     return BadRequest(new
                     {
-                        message = "Email type must be Home or Work."
+                        message =
+                            "Invalid email type. Allowed values: Work, Home."
                     });
                 }
+
+                // ================= CONTACT MODE =================
+
+                string contactMode =
+                    string.IsNullOrWhiteSpace(dto.ContactMode)
+                        ? "New"
+                        : dto.ContactMode.Trim();
 
                 if (!new[] { "New", "Existing" }
-                    .Contains(contactMode, StringComparer.OrdinalIgnoreCase))
+                    .Contains(
+                        contactMode,
+                        StringComparer.OrdinalIgnoreCase))
                 {
                     return BadRequest(new
                     {
@@ -110,7 +115,9 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.BusinessClient
                     });
                 }
 
-                if (contactMode.Equals("Existing", StringComparison.OrdinalIgnoreCase) &&
+                if (contactMode.Equals(
+                        "Existing",
+                        StringComparison.OrdinalIgnoreCase) &&
                     string.IsNullOrWhiteSpace(dto.ExistingContactId))
                 {
                     return BadRequest(new
@@ -119,7 +126,8 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.BusinessClient
                     });
                 }
 
-                // Check duplicate email only when provided
+                // ================= DUPLICATE EMAIL CHECK =================
+
                 if (!string.IsNullOrWhiteSpace(email))
                 {
                     var existingClient = await _clients
@@ -135,7 +143,8 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.BusinessClient
                     }
                 }
 
-                // Generate unique sequential client reference
+                // ================= GENERATE CLIENT REFERENCE =================
+
                 var filter = Builders<BsonDocument>.Filter.Eq(
                     "_id",
                     "ClientReference"
@@ -146,23 +155,26 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.BusinessClient
                     1
                 );
 
-                var options = new FindOneAndUpdateOptions<BsonDocument>
-                {
-                    IsUpsert = true,
-                    ReturnDocument = ReturnDocument.After
-                };
+                var options =
+                    new FindOneAndUpdateOptions<BsonDocument>
+                    {
+                        IsUpsert = true,
+                        ReturnDocument = ReturnDocument.After
+                    };
 
-                var counter = await _counters.FindOneAndUpdateAsync(
-                    filter,
-                    update,
-                    options
-                );
+                var counter =
+                    await _counters.FindOneAndUpdateAsync(
+                        filter,
+                        update,
+                        options
+                    );
 
                 long sequence = counter["Sequence"].ToInt64();
 
                 string clientReference = $"SA-{sequence:D2}";
 
-                // Create client
+                // ================= CREATE CLIENT =================
+
                 var client = new ClientBusiness
                 {
                     ClientReference = clientReference,
@@ -183,26 +195,38 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.BusinessClient
                     Designation = dto.Designation?.Trim() ?? "",
                     Mode = dto.Mode?.Trim() ?? "",
 
-                    PhoneType = phoneType,
-                    EmailType = emailType,
+                    // Enum fields
+                    PhoneType = dto.PhoneType,
+                    EmailType = dto.EmailType,
 
+                    // Contact details
                     ContactMode = contactMode,
                     ExistingContactId = dto.ExistingContactId,
 
+                    // Business status
                     Status = "Active",
 
+                    // Timestamps
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow
                 };
 
-                // Keep the existing contact-person field populated
-                // for the business listing.
+                // ================= CONTACT PERSON =================
+
                 if (string.IsNullOrWhiteSpace(client.ContactPerson))
                 {
-                    client.ContactPerson = string.Join(" ",
-                        new[] { client.FirstName, client.LastName }
-                            .Where(x => !string.IsNullOrWhiteSpace(x)));
+                    client.ContactPerson = string.Join(
+                        " ",
+                        new[]
+                        {
+                            client.FirstName,
+                            client.LastName
+                        }
+                        .Where(x => !string.IsNullOrWhiteSpace(x))
+                    );
                 }
+
+                // ================= SAVE CLIENT =================
 
                 await _clients.InsertOneAsync(client);
 
@@ -214,19 +238,21 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.BusinessClient
                 });
             }
             catch (MongoWriteException ex)
-                when (ex.WriteError.Category == ServerErrorCategory.DuplicateKey)
+                when (ex.WriteError.Category ==
+                      ServerErrorCategory.DuplicateKey)
             {
                 return Conflict(new
                 {
-                    message = "A client with the same unique details already exists."
+                    message =
+                        "A client with the same unique details already exists."
                 });
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                // Log ex using ILogger in production.
                 return StatusCode(500, new
                 {
-                    message = "An unexpected error occurred while creating the client."
+                    message =
+                        "An unexpected error occurred while creating the client."
                 });
             }
         }
@@ -241,7 +267,10 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.BusinessClient
             {
                 if (!ObjectId.TryParse(id, out _))
                 {
-                    return BadRequest(new { message = "Invalid Client ID." });
+                    return BadRequest(new
+                    {
+                        message = "Invalid Client ID."
+                    });
                 }
 
                 var result = await _clients.DeleteOneAsync(
@@ -250,7 +279,10 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.BusinessClient
 
                 if (result.DeletedCount == 0)
                 {
-                    return NotFound(new { message = "Client not found." });
+                    return NotFound(new
+                    {
+                        message = "Client not found."
+                    });
                 }
 
                 return Ok(new
@@ -263,7 +295,8 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.BusinessClient
             {
                 return StatusCode(500, new
                 {
-                    message = "An unexpected error occurred while deleting the client.",
+                    message =
+                        "An unexpected error occurred while deleting the client.",
                     error = ex.Message
                 });
             }
@@ -278,7 +311,10 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.BusinessClient
             {
                 if (!ObjectId.TryParse(id, out _))
                 {
-                    return BadRequest(new { message = "Invalid Client ID." });
+                    return BadRequest(new
+                    {
+                        message = "Invalid Client ID."
+                    });
                 }
 
                 var client = await _clients
@@ -287,7 +323,10 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.BusinessClient
 
                 if (client == null)
                 {
-                    return NotFound(new { message = "Client not found." });
+                    return NotFound(new
+                    {
+                        message = "Client not found."
+                    });
                 }
 
                 return Ok(client);
@@ -296,7 +335,8 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.BusinessClient
             {
                 return StatusCode(500, new
                 {
-                    message = "An unexpected error occurred while retrieving the client.",
+                    message =
+                        "An unexpected error occurred while retrieving the client.",
                     error = ex.Message
                 });
             }
@@ -311,7 +351,10 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.BusinessClient
         {
             try
             {
-                if (pageNumber < 1 || pageSize < 1 || pageSize > 100)
+                // Validate pagination
+                if (pageNumber < 1 ||
+                    pageSize < 1 ||
+                    pageSize > 100)
                 {
                     return BadRequest(new
                     {
@@ -319,12 +362,16 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.BusinessClient
                     });
                 }
 
-                var totalRecords = await _clients.CountDocumentsAsync(_ => true);
+                // Total clients
+                var totalRecords =
+                    await _clients.CountDocumentsAsync(_ => true);
 
+                // Calculate total pages
                 var totalPages = (long)Math.Ceiling(
                     (double)totalRecords / pageSize
                 );
 
+                // Fetch paginated clients
                 var clients = await _clients
                     .Find(_ => true)
                     .SortBy(x => x.Id)
@@ -345,7 +392,8 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.BusinessClient
             {
                 return StatusCode(500, new
                 {
-                    message = "An error occurred while retrieving clients.",
+                    message =
+                        "An error occurred while retrieving clients.",
                     error = ex.Message
                 });
             }

@@ -3,6 +3,22 @@ using MongoDB.Bson.Serialization.Attributes;
 
 namespace Tax___Accounts_Module_Clone_Implementation.Models.Clients
 {
+    // Phone dropdown options
+    public enum PhoneType
+    {
+        Work = 0,
+        Home = 1,
+        Mobile = 2,
+        Direct = 3
+    }
+
+    // Email dropdown options
+    public enum EmailType
+    {
+        Work = 0,
+        Home = 1
+    }
+
     [BsonIgnoreExtraElements]
     public class ClientBusiness
     {
@@ -50,11 +66,15 @@ namespace Tax___Accounts_Module_Clone_Implementation.Models.Clients
         [BsonElement("Mode")]
         public string Mode { get; set; } = string.Empty;
 
+        // Phone Type Enum
         [BsonElement("PhoneType")]
-        public string PhoneType { get; set; } = "Work";
+        [BsonRepresentation(BsonType.String)]
+        public PhoneType PhoneType { get; set; } = PhoneType.Work;
 
+        // Email Type Enum
         [BsonElement("EmailType")]
-        public string EmailType { get; set; } = "Work";
+        [BsonRepresentation(BsonType.String)]
+        public EmailType EmailType { get; set; } = EmailType.Work;
 
         [BsonElement("ContactMode")]
         public string ContactMode { get; set; } = "New";

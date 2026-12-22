@@ -3,14 +3,16 @@ using MongoDB.Bson;
 using MongoDB.Driver;
 using Tax___Accounts_Module_Clone_Implementation.DTOs.Business;
 using Tax___Accounts_Module_Clone_Implementation.DTOs.SA100;
+using Tax___Accounts_Module_Clone_Implementation.DTOs.SupplementaryForms;
+using Tax___Accounts_Module_Clone_Implementation.DTOs.TaxReturn;
 using Tax___Accounts_Module_Clone_Implementation.Models;
 using Tax___Accounts_Module_Clone_Implementation.Models.Clients;
 using Tax___Accounts_Module_Clone_Implementation.Models.SupplementaryForms;
 using Tax___Accounts_Module_Clone_Implementation.Services;
-using Tax___Accounts_Module_Clone_Implementation.DTOs.TaxReturn;
 
 namespace Tax___Accounts_Module_Clone_Implementation.Controllers.SA100
 {
+    [ApiController]
     [Route("api/{clientId}")]
     public class SA100ReturnControllers : ControllerBase
     {
@@ -50,7 +52,8 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.SA100
                     ClientId = clientId,
                     YearId = req.YearId,
                     RefNo = req.RefNo,
-                    Description = req.Description
+                    Description = req.Description,
+                    IsSA102 = req.IsSA102
                 };
 
                 await _returnformdata.InsertOneAsync(rec);
@@ -232,7 +235,7 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.SA100
 
         // SA100MainFrom Add DATA
         [HttpPost("AddMainFormData/{returnId}")]
-        public async Task<IActionResult> AddMainFormData( string clientId, string returnId, [FromBody] SA100Form formData)
+        public async Task<IActionResult> AddMainFormData(string clientId, string returnId, [FromBody] SA100Form formData)
         {
             try
             {
@@ -644,12 +647,13 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.SA100
             }
         }
 
-        // Add the SA102 form data to the SA100Return document
+        // sa102 form 
+
         [HttpPost("AddSA102Form/{returnId}")]
         public async Task<IActionResult> AddSA102Form(
     string clientId,
     string returnId,
-    [FromBody] SA102Form sa102Form)
+    [FromBody] AddSA102Request request)
         {
             try
             {
@@ -658,165 +662,270 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.SA100
                 {
                     return BadRequest(new
                     {
-                        message = "Client ID or Return ID is invalid."
+                        message = "Invalid client ID or return ID."
                     });
                 }
 
-                if (sa102Form == null)
+                var taxReturn = await _returnformdata
+                    .Find(x => x.Id == returnId && x.ClientId == clientId)
+                    .FirstOrDefaultAsync();
+
+                if (taxReturn == null)
+                    return NotFound(new { message = "Invalid return details." });
+
+                if (string.IsNullOrWhiteSpace(request.Name))
+                    return BadRequest(new { message = "Employer's name cannot be empty." });
+
+                if (string.IsNullOrWhiteSpace(request.Description))
+                    return BadRequest(new { message = "PAYE reference cannot be empty." });
+
+                taxReturn.SA102 ??= new List<SA102Form>();
+
+                int formId = taxReturn.SA102.Count == 0
+                    ? 1
+                    : taxReturn.SA102.Max(x => x.Id) + 1;
+
+                var form = new SA102Form
                 {
-                    return BadRequest(new
-                    {
-                        message = "SA102 form data is required."
-                    });
-                }
+                    Id = formId,
+                    IsDeleted = false,
+                    Name = request.Name.Trim(),
+                    UTR = request.Description.Trim(),
+                    Box5 = request.Name.Trim(),
+                    Box4 = request.Description.Trim()
+                };
 
-                var filter = Builders<SA100Return>.Filter.And(
-                    Builders<SA100Return>.Filter.Eq("_id", ObjectId.Parse(returnId)),
-                    Builders<SA100Return>.Filter.Eq(r => r.ClientId, clientId),
-                    Builders<SA100Return>.Filter.Eq(r => r.SA102, null)
+                taxReturn.SA102.Add(form);
+
+                var updateResult = await _returnformdata.UpdateOneAsync(
+                    x => x.Id == returnId && x.ClientId == clientId,
+                    Builders<SA100Return>.Update
+                        .Set(x => x.SA102, taxReturn.SA102)
+                        .Set(x => x.IsSA102, true)
                 );
 
-                var update = Builders<SA100Return>.Update
-                    .Set(r => r.SA102, sa102Form);
-
-                var result = await _returnformdata.UpdateOneAsync(filter, update);
-
-                if (result.MatchedCount == 0)
-                {
-                    return NotFound(new
-                    {
-                        message = "Return not found or SA102 form already exists."
-                    });
-                }
+                if (updateResult.MatchedCount == 0)
+                    return NotFound(new { message = "Tax return not found." });
 
                 return Ok(new
                 {
-                    message = "SA102 form data added successfully."
+                    message = "SA102 employer added successfully.",
+                    data = form
                 });
             }
             catch (Exception ex)
             {
-                return StatusCode(StatusCodes.Status500InternalServerError, new
-                {
-                    message = "An unexpected error occurred while adding SA102 form data.",
-                    error = ex.Message
-                });
+                return StatusCode(500, new { message = ex.Message });
             }
         }
 
-        //write for updated
-        [HttpPost("UpdateSA102Form/{returnId}")]
-        public async Task<IActionResult> UpdateSA102Form(string clientId, string returnId, [FromBody] SA102Form sa102Form)
+        [HttpGet("GetSA102Form/{returnId}/{formId}")]
+        public async Task<IActionResult> GetSA102Form(
+    string clientId,
+    string returnId,
+    int formId)
         {
             try
             {
-                if (!ObjectId.TryParse(clientId, out _) || !ObjectId.TryParse(returnId, out _))
+                if (!ObjectId.TryParse(clientId, out _) ||
+                    !ObjectId.TryParse(returnId, out _))
                 {
                     return BadRequest(new
                     {
-                        message = "Client ID or Return ID is invalid."
+                        message = "Invalid client ID or return ID."
                     });
                 }
-                var filter = Builders<SA100Return>.Filter.Eq("_id", ObjectId.Parse(returnId));
-                var update = Builders<SA100Return>.Update.Set(r => r.SA102, sa102Form);
-                var result = await _returnformdata.UpdateOneAsync(filter, update);
-                if (result.MatchedCount == 0)
-                {
-                    return NotFound(new
-                    {
-                        message = "SA100 Return not found."
-                    });
-                }
+
+                var taxReturn = await _returnformdata
+                    .Find(x => x.Id == returnId && x.ClientId == clientId)
+                    .FirstOrDefaultAsync();
+
+                if (taxReturn == null)
+                    return NotFound(new { message = "Invalid return details." });
+
+                var form = taxReturn.SA102?
+                    .FirstOrDefault(x => x.Id == formId && !x.IsDeleted);
+
+                if (form == null)
+                    return NotFound(new { message = "SA102 employer details not found." });
+
                 return Ok(new
                 {
-                    message = "SA102 form data updated successfully."
+                    message = "SA102 employer details retrieved successfully.",
+                    data = form
                 });
             }
             catch (Exception ex)
             {
-                return StatusCode(StatusCodes.Status500InternalServerError, new
-                {
-                    message = "An unexpected error occurred while updating the SA102 form data.",
-                    error = ex.Message
-                });
+                return StatusCode(500, new { message = ex.Message });
             }
         }
 
-        // Add the SA103S form data to the SA100Return document
-        [HttpPost("AddSA103SForm/{returnId}")]
-        public async Task<IActionResult> AddSA103SForm(string clientId, string returnId, [FromBody] SA103SForm sa103SForm)
+        [HttpPost("UpdateSA102Form/{returnId}/{formId}")]
+        public async Task<IActionResult> UpdateSA102Form(
+    string clientId,
+    string returnId,
+    int formId,
+    [FromBody] SA102FormDTO request)
         {
             try
             {
-                if (!ObjectId.TryParse(clientId, out _) || !ObjectId.TryParse(returnId, out _))
+                if (!ObjectId.TryParse(clientId, out _) ||
+                    !ObjectId.TryParse(returnId, out _))
                 {
                     return BadRequest(new
                     {
-                        message = "Client ID or Return ID is invalid."
+                        message = "Invalid client ID or return ID."
                     });
                 }
-                var filter = Builders<SA100Return>.Filter.Eq("_id", ObjectId.Parse(returnId));
-                var update = Builders<SA100Return>.Update.Set(r => r.SA103, sa103SForm);
-                var result = await _returnformdata.UpdateOneAsync(filter, update);
-                if (result.MatchedCount == 0)
-                {
-                    return NotFound(new
-                    {
-                        message = "SA100 Return not found."
-                    });
-                }
+
+                var taxReturn = await _returnformdata
+                    .Find(x => x.Id == returnId && x.ClientId == clientId)
+                    .FirstOrDefaultAsync();
+
+                if (taxReturn == null)
+                    return NotFound(new { message = "Invalid return details." });
+
+                var form = taxReturn.SA102?
+                    .FirstOrDefault(x => x.Id == formId && !x.IsDeleted);
+
+                if (form == null)
+                    return NotFound(new { message = "SA102 employer details not found." });
+
+                form.EmpCeased = request.EmpCeased;
+                form.Box4 = request.Box4;
+                form.Box5 = request.Box5;
+                form.Box1 = request.Box1;
+                form.Box1_1 = request.Box1_1;
+                form.Box2 = request.Box2;
+                form.Box3 = request.Box3;
+                form.Box3_1 = request.Box3_1;
+                form.CL1 = request.CL1;
+                form.Box6 = request.Box6;
+                form.Box6_1 = request.Box6_1;
+                form.Box7 = request.Box7;
+                form.Box7_1 = request.Box7_1;
+                form.Box7_2 = request.Box7_2;
+                form.Box7_3 = request.Box7_3;
+                form.Box7_4 = request.Box7_4;
+                form.Box8 = request.Box8;
+                form.Box8_1 = request.Box8_1;
+                form.Box9 = request.Box9;
+                form.Box10 = request.Box10;
+                form.Box11 = request.Box11;
+                form.Box12 = request.Box12;
+                form.Box13 = request.Box13;
+                form.Box14 = request.Box14;
+                form.Box15 = request.Box15;
+                form.Box16 = request.Box16;
+                form.Box17 = request.Box17;
+                form.Box18 = request.Box18;
+                form.Box19 = request.Box19;
+                form.Box20 = request.Box20;
+
+                form.Name = request.Box5;
+                form.UTR = request.Box4;
+
+                var updateResult = await _returnformdata.UpdateOneAsync(
+                    x => x.Id == returnId && x.ClientId == clientId,
+                    Builders<SA100Return>.Update.Set(x => x.SA102, taxReturn.SA102)
+                );
+
+                if (updateResult.MatchedCount == 0)
+                    return NotFound(new { message = "Tax return not found." });
+
                 return Ok(new
                 {
-                    message = "SA103S form data added successfully."
+                    message = "SA102 employer details updated successfully.",
+                    data = form
                 });
             }
             catch (Exception ex)
             {
-                return StatusCode(StatusCodes.Status500InternalServerError, new
-                {
-                    message = "An unexpected error occurred while adding the SA103S form data.",
-                    error = ex.Message
-                });
+                return StatusCode(500, new { message = ex.Message });
             }
         }
 
-        // for update SA103S form data
-        [HttpPost("UpdateSA103SForm/{returnId}")]
-        public async Task<IActionResult> UpdateSA103SForm(string returnId, [FromBody] SA103SForm sa103SForm)
+        [HttpPost("DeleteSA102Form/{returnId}/{formId}")]
+        public async Task<IActionResult> DeleteSA102Form(
+    string clientId,
+    string returnId,
+    int formId)
         {
             try
             {
-                if (!ObjectId.TryParse(returnId, out _))
+                if (!ObjectId.TryParse(clientId, out _) ||
+                    !ObjectId.TryParse(returnId, out _))
                 {
                     return BadRequest(new
                     {
-                        message = "Return ID is invalid."
+                        message = "Invalid client ID or return ID."
                     });
                 }
-                var filter = Builders<SA100Return>.Filter.Eq("_id", ObjectId.Parse(returnId));
-                var update = Builders<SA100Return>.Update.Set(r => r.SA103, sa103SForm);
-                var result = await _returnformdata.UpdateOneAsync(filter, update);
-                if (result.MatchedCount == 0)
-                {
-                    return NotFound(new
-                    {
-                        message = "SA100 Return not found."
-                    });
-                }
+
+                var taxReturn = await _returnformdata
+                    .Find(x => x.Id == returnId && x.ClientId == clientId)
+                    .FirstOrDefaultAsync();
+
+                if (taxReturn == null)
+                    return NotFound(new { message = "Invalid return details." });
+
+                var form = taxReturn.SA102?
+                    .FirstOrDefault(x => x.Id == formId && !x.IsDeleted);
+
+                if (form == null)
+                    return NotFound(new { message = "SA102 employer details not found." });
+
+                form.IsDeleted = true;
+
+                var updateResult = await _returnformdata.UpdateOneAsync(
+                    x => x.Id == returnId && x.ClientId == clientId,
+                    Builders<SA100Return>.Update.Set(x => x.SA102, taxReturn.SA102)
+                );
+
+                if (updateResult.MatchedCount == 0)
+                    return NotFound(new { message = "Tax return not found." });
+
                 return Ok(new
                 {
-                    message = "SA103S form data updated successfully."
+                    message = "SA102 employer deleted successfully."
                 });
             }
             catch (Exception ex)
             {
-                return StatusCode(StatusCodes.Status500InternalServerError, new
-                {
-                    message = "An unexpected error occurred while updating the SA103S form data.",
-                    error = ex.Message
-                });
+                return StatusCode(500, new { message = ex.Message });
             }
         }
+
+        [HttpGet("GetSA102Forms/{returnId}")]
+        public async Task<IActionResult> GetSA102Forms(
+    string clientId,
+    string returnId)
+        {
+            try
+            {
+                var taxReturn = await _returnformdata
+                    .Find(x => x.Id == returnId && x.ClientId == clientId)
+                    .FirstOrDefaultAsync();
+
+                if (taxReturn == null)
+                    return NotFound(new { message = "Invalid return details." });
+
+                var forms = taxReturn.SA102?
+                    .Where(x => !x.IsDeleted)
+                    .ToList() ?? new List<SA102Form>();
+
+                return Ok(new { data = forms });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = ex.Message });
+            }
+        }
+
+
 
     }
-}    
+}
+
+

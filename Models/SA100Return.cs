@@ -49,7 +49,7 @@ namespace Tax___Accounts_Module_Clone_Implementation.Models
 
         public int RefNo { get; set; }
 
-        public string Description { get; set; } = string.Empty;
+        public string Description { get; set; }
     }
 
     public enum SA100LoanTypes

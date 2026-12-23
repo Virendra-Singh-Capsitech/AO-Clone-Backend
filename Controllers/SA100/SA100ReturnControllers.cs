@@ -868,32 +868,54 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.SA100
                     .FirstOrDefaultAsync();
 
                 if (taxReturn == null)
-                    return NotFound(new { message = "Invalid return details." });
+                {
+                    return NotFound(new
+                    {
+                        message = "Invalid return details."
+                    });
+                }
 
                 var form = taxReturn.SA102?
-                    .FirstOrDefault(x => x.Id == formId && !x.IsDeleted);
+                    .FirstOrDefault(x => x.Id == formId);
 
                 if (form == null)
-                    return NotFound(new { message = "SA102 employer details not found." });
+                {
+                    return NotFound(new
+                    {
+                        message = "SA102 employer details not found."
+                    });
+                }
 
-                form.IsDeleted = true;
+                // Permanently remove the employer
+                taxReturn.SA102.Remove(form);
 
                 var updateResult = await _returnformdata.UpdateOneAsync(
                     x => x.Id == returnId && x.ClientId == clientId,
-                    Builders<SA100Return>.Update.Set(x => x.SA102, taxReturn.SA102)
+                    Builders<SA100Return>.Update.Set(
+                        x => x.SA102,
+                        taxReturn.SA102
+                    )
                 );
 
                 if (updateResult.MatchedCount == 0)
-                    return NotFound(new { message = "Tax return not found." });
+                {
+                    return NotFound(new
+                    {
+                        message = "Tax return not found."
+                    });
+                }
 
                 return Ok(new
                 {
-                    message = "SA102 employer deleted successfully."
+                    message = "SA102 employer deleted permanently."
                 });
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { message = ex.Message });
+                return StatusCode(500, new
+                {
+                    message = ex.Message
+                });
             }
         }
 

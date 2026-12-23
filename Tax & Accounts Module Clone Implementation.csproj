@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
-    <Nullable>enable</Nullable>
+    <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Tax___Accounts_Module_Clone_Implementation</RootNamespace>
     <UserSecretsId>d5a25cd9-df54-46a1-91d7-2547f6b92e32</UserSecretsId>

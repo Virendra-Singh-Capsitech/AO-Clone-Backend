@@ -64,3 +64,5 @@ C:\Users\CT_USER\Desktop\AO\Tax & Accounts Module Clone Implementation\Tax & Acc
 C:\Users\CT_USER\Desktop\AO\Tax & Accounts Module Clone Implementation\Tax & Accounts Module Clone Implementation\obj\Debug\net11.0\ref\Tax & Accounts Module Clone Implementation.dll
 C:\Users\CT_USER\Desktop\AO\Tax & Accounts Module Clone Implementation\Tax & Accounts Module Clone Implementation\obj\Debug\net11.0\Tax & Accounts Module Clone Implementation.sourcelink.json
 C:\Users\CT_USER\Desktop\AO\Tax & Accounts Module Clone Implementation\Tax & Accounts Module Clone Implementation\obj\Debug\net11.0\staticwebassets.upToDateCheck.txt
+C:\Users\CT_USER\Desktop\AO\Tax & Accounts Module Clone Implementation\Tax & Accounts Module Clone Implementation\bin\Debug\net11.0\Models.SA100.dll
+C:\Users\CT_USER\Desktop\AO\Tax & Accounts Module Clone Implementation\Tax & Accounts Module Clone Implementation\bin\Debug\net11.0\Models.SA100.pdb

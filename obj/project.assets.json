@@ -337,6 +337,16 @@
         "runtime": {
           "lib/net7.0/ZstdSharp.dll": {}
         }
+      },
+      "Models.SA100/1.0.0": {
+        "type": "project",
+        "framework": ".NETCoreApp,Version=v10.0",
+        "compile": {
+          "bin/placeholder/Models.SA100.dll": {}
+        },
+        "runtime": {
+          "bin/placeholder/Models.SA100.dll": {}
+        }
       }
     }
   },
@@ -1078,6 +1088,11 @@
         "zstdsharp.port.0.7.3.nupkg.sha512",
         "zstdsharp.port.nuspec"
       ]
+    },
+    "Models.SA100/1.0.0": {
+      "type": "project",
+      "path": "../Models.SA100/Models.SA100.csproj",
+      "msbuildProject": "../Models.SA100/Models.SA100.csproj"
     }
   },
   "projectFileDependencyGroups": {
@@ -1085,6 +1100,7 @@
       "Microsoft.AspNetCore.Authentication.JwtBearer >= 11.0.0",
       "Microsoft.AspNetCore.OpenApi >= 11.0.0",
       "Microsoft.IdentityModel.Tokens >= 8.23.0",
+      "Models.SA100 >= 1.0.0",
       "MongoDB.Driver >= 3.14.1",
       "Swashbuckle.AspNetCore >= 11.0.1"
     ]
@@ -1123,7 +1139,11 @@
         "net11.0": {
           "framework": "net11.0",
           "targetAlias": "net11.0",
-          "projectReferences": {}
+          "projectReferences": {
+            "C:\\Users\\CT_USER\\Desktop\\AO\\Tax & Accounts Module Clone Implementation\\Models.SA100\\Models.SA100.csproj": {
+              "projectPath": "C:\\Users\\CT_USER\\Desktop\\AO\\Tax & Accounts Module Clone Implementation\\Models.SA100\\Models.SA100.csproj"
+            }
+          }
         }
       },
       "warningProperties": {

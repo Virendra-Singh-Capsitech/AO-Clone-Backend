@@ -1,12 +1,11 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using MongoDB.Bson;
 using MongoDB.Driver;
-using Tax___Accounts_Module_Clone_Implementation.DTOs.Business;
 using Tax___Accounts_Module_Clone_Implementation.DTOs.SA100;
 using Tax___Accounts_Module_Clone_Implementation.DTOs.SupplementaryForms;
 using Tax___Accounts_Module_Clone_Implementation.DTOs.TaxReturn;
 using Tax___Accounts_Module_Clone_Implementation.Models;
-using Tax___Accounts_Module_Clone_Implementation.Models.Clients;
 using Tax___Accounts_Module_Clone_Implementation.Models.SupplementaryForms;
 using Tax___Accounts_Module_Clone_Implementation.Services;
 
@@ -23,7 +22,7 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.SA100
             _returnformdata = context.SA100Returns;
         }
 
-
+        [Authorize(Roles = "Admin,Client")]
         [HttpPost("NewReturn")]
         public async Task<IActionResult> CreateSA100Return(
             [FromRoute] string clientId,
@@ -74,12 +73,9 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.SA100
             }
         }
 
-
+        [Authorize(Roles = "Admin,Client")]
         [HttpPost("UpdateReturn/{returnId}")]
-        public async Task<IActionResult> UpdateSA100Return(
-    string clientId,
-    string returnId,
-    [FromBody] CreateSA100ReturnRequest req)
+        public async Task<IActionResult> UpdateSA100Return(string clientId, string returnId, [FromBody] CreateSA100ReturnRequest req)
         {
             try
             {
@@ -137,7 +133,78 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.SA100
                 });
             }
         }
+        [Authorize(Roles = "Admin,Client")]
+        [HttpPost("DeleteReturn/{returnId}")]
+        public async Task<IActionResult> DeleteSA100Return(
+    [FromRoute] string clientId,
+    [FromRoute] string returnId)
+        {
+            try
+            {
+                if (!ObjectId.TryParse(clientId, out _))
+                {
+                    return BadRequest(new
+                    {
+                        message = "Client ID is invalid."
+                    });
+                }
 
+                if (!ObjectId.TryParse(returnId, out _))
+                {
+                    return BadRequest(new
+                    {
+                        message = "Return ID is invalid."
+                    });
+                }
+
+                var filter = Builders<SA100Return>.Filter.And(
+                    Builders<SA100Return>.Filter.Eq(
+                        "_id",
+                        ObjectId.Parse(returnId)),
+                    Builders<SA100Return>.Filter.Eq(
+                        x => x.ClientId,
+                        clientId)
+                );
+
+                var existingReturn = await _returnformdata
+                    .Find(filter)
+                    .FirstOrDefaultAsync();
+
+                if (existingReturn == null)
+                {
+                    return NotFound(new
+                    {
+                        message = "SA100 Return not found."
+                    });
+                }
+
+                var result = await _returnformdata.DeleteOneAsync(filter);
+
+                if (result.DeletedCount == 0)
+                {
+                    return NotFound(new
+                    {
+                        message = "SA100 Return could not be deleted."
+                    });
+                }
+
+                return Ok(new
+                {
+                    message = "SA100 Return deleted successfully.",
+                    returnId = returnId
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, new
+                {
+                    message = "An unexpected error occurred while deleting the SA100 Return.",
+                    error = ex.Message
+                });
+            }
+        }
+
+        [Authorize(Roles = "Admin,Client")]
         // write for get all returns for a client
         [HttpGet("GetReturnById/{returnId}")]
         public async Task<IActionResult> GetSA100ReturnById(
@@ -196,7 +263,9 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.SA100
         }
 
         //get all returns for a client
+        [Authorize(Roles = "Admin,Client")]
         [HttpGet("GetReturnsByClientId")]
+        
         public async Task<IActionResult> GetSA100ReturnsByClientId(
     [FromRoute] string clientId)
         {
@@ -234,6 +303,7 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.SA100
 
 
         // SA100MainFrom Add DATA
+        [Authorize(Roles = "Admin,Client")]
         [HttpPost("AddMainFormData/{returnId}")]
         public async Task<IActionResult> AddMainFormData(string clientId, string returnId, [FromBody] SA100Form formData)
         {
@@ -282,6 +352,7 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.SA100
             }
         }
 
+        [Authorize(Roles = "Admin,Client")]
         [HttpPost("UpdateMainFormData/{returnId}")]
         public async Task<IActionResult> UpdateMainFormData(
     string clientId,
@@ -352,6 +423,8 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.SA100
             }
         }
 
+
+        [Authorize(Roles = "Admin,Client")]
         [HttpPost("DeleteMainFormData/{returnId}")]
         public async Task<IActionResult> DeleteMainFormData(
     string clientId,
@@ -421,6 +494,7 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.SA100
             }
         }
 
+        [Authorize(Roles = "Admin,Client")]
         [HttpGet("GetMainFormData/{returnId}")]
         public async Task<IActionResult> GetMainFormData(
     string clientId,
@@ -474,7 +548,7 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.SA100
             }
         }
 
-
+        [Authorize(Roles = "Admin,Client")]
         [HttpPost("SaveSA100Field/{returnId}")]
         public async Task<IActionResult> SaveSA100Field(
             string clientId,
@@ -602,6 +676,7 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.SA100
         }
 
 
+        [Authorize(Roles = "Admin,Client")]
         [HttpGet("GetAllReturns")]
         public async Task<IActionResult> GetAllReturns(string clientId)
         {
@@ -649,6 +724,7 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.SA100
 
         // sa102 form 
 
+        [Authorize(Roles = "Admin,Client")]
         [HttpPost("AddSA102Form/{returnId}")]
         public async Task<IActionResult> AddSA102Form(
     string clientId,
@@ -719,6 +795,7 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.SA100
             }
         }
 
+        [Authorize(Roles = "Admin,Client")]
         [HttpGet("GetSA102Form/{returnId}/{formId}")]
         public async Task<IActionResult> GetSA102Form(
     string clientId,
@@ -761,6 +838,7 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.SA100
             }
         }
 
+        [Authorize(Roles = "Admin,Client")]
         [HttpPost("UpdateSA102Form/{returnId}/{formId}")]
         public async Task<IActionResult> UpdateSA102Form(
     string clientId,
@@ -846,6 +924,7 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.SA100
             }
         }
 
+        [Authorize(Roles = "Admin,Client")]
         [HttpPost("DeleteSA102Form/{returnId}/{formId}")]
         public async Task<IActionResult> DeleteSA102Form(
     string clientId,
@@ -919,6 +998,7 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.SA100
             }
         }
 
+        [Authorize(Roles = "Admin,Client")]
         [HttpGet("GetSA102Forms/{returnId}")]
         public async Task<IActionResult> GetSA102Forms(
     string clientId,

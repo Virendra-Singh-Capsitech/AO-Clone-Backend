@@ -8,7 +8,7 @@
 //    {
 //        private readonly IMongoDatabase _database;
 
-//        public MongoDbContext(IConfiguration configuration)
+//        pxxxxxxxxxxxxxxxxublic MongoDbContext(IConfiguration configuration)
 //        {
 //            var client = new MongoClient(
 //                configuration["MongoDB:ConnectionString"]);
@@ -25,8 +25,6 @@
 
 //        public IMongoCollection<SA100Return> SA100Returns =>
 //        _database.GetCollection<SA100Return>("SA100Returns");
-
-
 //    }
 //}
 

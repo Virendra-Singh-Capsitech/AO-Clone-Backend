@@ -74,6 +74,27 @@
   },
   {
     "ContainingType": "Tax___Accounts_Module_Clone_Implementation.Controllers.SA100.SA100ReturnControllers",
+    "Method": "DeleteSA100Return",
+    "RelativePath": "api/{clientId}/DeleteReturn/{returnId}",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "clientId",
+        "Type": "System.String",
+        "IsRequired": true
+      },
+      {
+        "Name": "returnId",
+        "Type": "System.String",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Tax___Accounts_Module_Clone_Implementation.Controllers.SA100.SA100ReturnControllers",
     "Method": "DeleteSA102Form",
     "RelativePath": "api/{clientId}/DeleteSA102Form/{returnId}/{formId}",
     "HttpMethod": "POST",
@@ -472,6 +493,22 @@
         "Name": "id",
         "Type": "System.String",
         "IsRequired": false
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Tax___Accounts_Module_Clone_Implementation.Controllers.BusinessClient.ClientControllers",
+    "Method": "UpdateClient",
+    "RelativePath": "api/ClientControllers/update",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "client",
+        "Type": "Tax___Accounts_Module_Clone_Implementation.Models.Clients.ClientBusiness",
+        "IsRequired": true
       }
     ],
     "ReturnTypes": []

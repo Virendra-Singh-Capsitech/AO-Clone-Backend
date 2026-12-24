@@ -232,7 +232,7 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers
         }
 
         // GET: api/ActingOfficeUser
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,Client")]
         [HttpGet]
         public async Task<IActionResult> GetAllUsers()
         {
@@ -266,7 +266,7 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers
         }
 
         // GET: api/ActingOfficeUser/{id}
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin, Client")]
         [HttpGet("{id}")]
         public async Task<IActionResult> GetUserById(string id)
         {

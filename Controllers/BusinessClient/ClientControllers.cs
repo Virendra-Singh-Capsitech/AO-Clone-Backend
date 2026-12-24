@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using MongoDB.Bson;
 using MongoDB.Driver;
 
@@ -27,7 +28,7 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.BusinessClient
         }
 
         // ================= ADD CLIENT =================
-
+        [Authorize(Roles = "Admin,Client")]
         [HttpPost("add")]
         public async Task<IActionResult> AddClient(
             [FromBody] BusinessClientDto dto)
@@ -258,7 +259,7 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.BusinessClient
         }
 
         // ================= DELETE CLIENT =================
-
+        [Authorize(Roles = "Admin,Client")]
         [HttpPost("delete")]
         public async Task<IActionResult> DeleteClient(
             [FromQuery] string id)
@@ -303,7 +304,7 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.BusinessClient
         }
 
         // ================= GET CLIENT BY ID =================
-
+        [Authorize(Roles = "Admin,Client")]
         [HttpGet("{id}")]
         public async Task<IActionResult> GetClientById(string id)
         {
@@ -394,6 +395,98 @@ namespace Tax___Accounts_Module_Clone_Implementation.Controllers.BusinessClient
                 {
                     message =
                         "An error occurred while retrieving clients.",
+                    error = ex.Message
+                });
+            }
+        }
+
+        // ================= UPDATE CLIENT =================
+        [Authorize(Roles = "Admin,Client")]
+        [HttpPost("update")]
+        public async Task<IActionResult> UpdateClient(
+            [FromBody] ClientBusiness client)
+        {
+            try
+            {
+                if (client == null || string.IsNullOrWhiteSpace(client.Id))
+                {
+                    return BadRequest(new
+                    {
+                        message = "Client ID is required."
+                    });
+                }
+
+                if (!ObjectId.TryParse(client.Id, out _))
+                {
+                    return BadRequest(new
+                    {
+                        message = "Invalid Client ID."
+                    });
+                }
+
+                var existingClient = await _clients
+                    .Find(c => c.Id == client.Id)
+                    .FirstOrDefaultAsync();
+
+                if (existingClient == null)
+                {
+                    return NotFound(new
+                    {
+                        message = "Client not found."
+                    });
+                }
+
+                if (!string.IsNullOrWhiteSpace(client.Email) &&
+                    !System.Net.Mail.MailAddress.TryCreate(
+                        client.Email.Trim(),
+                        out _))
+                {
+                    return BadRequest(new
+                    {
+                        message = "Invalid email address."
+                    });
+                }
+
+                string email = client.Email?.Trim().ToLowerInvariant() ?? "";
+
+                if (!string.IsNullOrWhiteSpace(email))
+                {
+                    var duplicateEmail = await _clients
+                        .Find(c => c.Email == email && c.Id != client.Id)
+                        .FirstOrDefaultAsync();
+
+                    if (duplicateEmail != null)
+                    {
+                        return Conflict(new
+                        {
+                            message = "Email is already registered."
+                        });
+                    }
+                }
+
+                var update = Builders<ClientBusiness>.Update
+                    .Set(c => c.FirstName, client.FirstName?.Trim() ?? "")
+                    .Set(c => c.LastName, client.LastName?.Trim() ?? "")
+                    .Set(c => c.ContactNumber, client.ContactNumber?.Trim() ?? "")
+                    .Set(c => c.Email, email)
+                    .Set(c => c.ContactPerson, client.ContactPerson?.Trim() ?? "")
+                    .Set(c => c.UpdatedAt, DateTime.UtcNow);
+
+                await _clients.UpdateOneAsync(
+                    c => c.Id == client.Id,
+                    update
+                );
+
+                return Ok(new
+                {
+                    message = "Client information updated successfully."
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    message = "An unexpected error occurred while updating the client.",
                     error = ex.Message
                 });
             }
